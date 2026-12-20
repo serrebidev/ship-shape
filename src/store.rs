@@ -1,5 +1,8 @@
 //! Telling a Microsoft Store copy apart from one ship-shape may update.
 
+// Elsewhere these have nothing to do, so clippy would make them const on those platforms only.
+#![cfg_attr(not(target_os = "windows"), allow(clippy::missing_const_for_fn))]
+
 /// Whether this process runs from an MSIX package, which is how the Microsoft Store installs apps.
 ///
 /// Such a copy cannot replace its own files: its folder is read-only and the Store delivers its
