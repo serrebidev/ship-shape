@@ -127,6 +127,13 @@ ordinary start, and on other platforms, it does nothing. `ship_shape::relaunched
 answers whether this start was an update's relaunch, for apps that want to do something else with
 it; the mark is removed the first time it is read, so programs the app starts do not inherit it.
 
+## Microsoft Store copies
+
+`ship_shape::store_install()` is true for a copy the Microsoft Store installed. ship-shape never
+updates one: `CheckTrigger::Manual` opens the Store's updates page and `CheckTrigger::Automatic`
+does nothing. `ship_shape::share_data_folder(&dir)` creates the app's `AppData` folder so that
+programs the app starts can see it, which they cannot when a Store copy creates it itself.
+
 ## macOS installation
 
 Updates replace the running app at its existing location, including custom folders and renamed

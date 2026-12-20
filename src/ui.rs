@@ -11,7 +11,12 @@ use std::{
 
 use patois::t;
 use wx_utils::progress::{Ended, Progress, run_with_progress};
-use wxdragon::{ffi, prelude::*, window::WxWidget};
+use wxdragon::{
+	ffi,
+	prelude::*,
+	utils::{BrowserLaunchFlags, launch_default_browser},
+	window::WxWidget,
+};
 
 pub use self::markdown::markdown_to_text;
 use crate::{
@@ -33,6 +38,9 @@ static UPDATE_CHECK_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// The helper that installs the update waits on this process with no timeout, so a shutdown that
 /// stalls would stall the update with it.
 const EXIT_WATCHDOG: Duration = Duration::from_secs(15);
+
+/// The Microsoft Store's page for installing updates.
+const STORE_UPDATES: &str = "ms-windows-store://downloadsandupdates";
 
 /// Proof that this flow owns [`UPDATE_CHECK_ACTIVE`]. Releases it when dropped, so every exit
 /// path of the flow frees the next check.
@@ -128,6 +136,9 @@ pub fn show_update_dialog(parent: &dyn WxWidget, new_version: &str, changelog: &
 /// If an update check or download is already in progress, this is a no-op: it is safe to call
 /// from both a silent startup check and a user-triggered menu action without risking two
 /// concurrent downloads fighting over the same temp file and progress dialog.
+///
+/// A Microsoft Store copy ([`crate::store_install`]) is never updated from here: a manual check opens
+/// the Store's updates page and an automatic one does nothing.
 pub fn run_update_check(
 	config: Arc<UpdaterConfig>,
 	parent: &dyn WxWidget,
@@ -151,6 +162,12 @@ pub fn run_update_check_with_exit_handler(
 	trigger: CheckTrigger,
 	on_exit: impl FnOnce() + Send + 'static,
 ) {
+	if crate::store_install() {
+		if trigger == CheckTrigger::Manual {
+			launch_default_browser(STORE_UPDATES, BrowserLaunchFlags::Default);
+		}
+		return;
+	}
 	let on_exit: Box<dyn FnOnce() + Send> = Box::new(on_exit);
 	let Some(check) = ActiveCheck::acquire() else {
 		return;
